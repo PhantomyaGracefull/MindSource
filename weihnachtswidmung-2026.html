@@ -36,8 +36,9 @@
       <p class="eyebrow">Musik für diese Nacht</p>
       <h3 id="musik-title" style="font-family:Georgia,serif;font-size:1.55em;margin:.4rem 0">Franz Schubert – Die Unvollendete</h3>
       <p>Sinfonie in h-Moll, D 759 (1822) · I. Allegro moderato</p>
-      <audio id="weihnachtsmusik" controls autoplay preload="auto" style="display:block;width:100%;margin:1rem 0" aria-label="Franz Schubert – Die Unvollendete, erster Satz">Dein Browser unterstützt die Audiowiedergabe nicht.</audio>
-      <p id="musik-status" role="status" style="font-size:.875rem">Die Originalaufnahme wird geladen …</p>
+      <button id="musik-start" type="button" style="font:inherit;font-weight:700;background:#252525;color:#fff;border:1px solid currentColor;border-radius:.3rem;cursor:pointer;padding:.85rem 1.25rem;margin:.5rem 0">▶ Musik starten</button>
+      <audio id="weihnachtsmusik" controls autoplay preload="auto" src="audio/schubert-heiligabend.mp3" style="display:block;width:100%;margin:1rem 0" aria-label="Franz Schubert – Die Unvollendete, erster Satz">Dein Browser unterstützt die Audiowiedergabe nicht.</audio>
+      <p id="musik-status" role="status" style="font-size:.875rem" hidden></p>
       <p>Für Euch, in dieser Heiligen Nacht.</p>
       <p style="font-family:system-ui,sans-serif;font-size:.85em;margin-bottom:0">Fuldaer Symphonisches Orchester · Dirigent: Simon Schindler · Aufnahme vom 9. April 2000 · EFF Open Audio License 1.0</p>
     </section>
@@ -59,32 +60,38 @@
   </main>
   <footer><p><strong>MindSource</strong> · Ein Projekt von Phantomya Graceful</p></footer>
   <script>
-    (async function () {
+    (() => {
       const player = document.getElementById('weihnachtsmusik');
+      const button = document.getElementById('musik-start');
       const status = document.getElementById('musik-status');
-      const paths = ["audio/schubert-part-00.bin","audio/schubert-part-01.bin","audio/schubert-part-02.bin","audio/schubert-part-03.bin","audio/schubert-part-04.bin","audio/schubert-part-05.bin","audio/schubert-part-06.bin","audio/schubert-part-07.bin","audio/schubert-part-08.bin","audio/schubert-part-09.bin","audio/schubert-part-10.bin","audio/schubert-part-11.bin","audio/schubert-part-12.bin","audio/schubert-part-13.bin","audio/schubert-part-14.bin","audio/schubert-part-15.bin","audio/schubert-part-16.bin","audio/schubert-part-17.bin","audio/schubert-part-18.bin","audio/schubert-part-19.bin","audio/schubert-part-20.bin","audio/schubert-part-21.bin","audio/schubert-part-22.bin","audio/schubert-part-23.bin","audio/schubert-part-24.bin","audio/schubert-part-25.bin","audio/schubert-part-26.bin","audio/schubert-part-27.bin","audio/schubert-part-28.bin","audio/schubert-part-29.bin","audio/schubert-part-30.bin","audio/schubert-part-31.bin","audio/schubert-part-32.bin","audio/schubert-part-33.bin","audio/schubert-part-34.bin","audio/schubert-part-35.bin","audio/schubert-part-36.bin"];
-      try {
-        const buffers = await Promise.all(paths.map(async path => {
-          const response = await fetch(path);
-          if (!response.ok) throw new Error('Aufnahme nicht verfügbar');
-          return response.arrayBuffer();
-        }));
-        const recording = new Blob(buffers, {type:'audio/ogg'});
-        if (recording.size !== 22119694) throw new Error('Aufnahme unvollständig');
-        if (globalThis.crypto?.subtle) {
-          const digest = await crypto.subtle.digest('SHA-256', await recording.arrayBuffer());
-          const hex = Array.from(new Uint8Array(digest), b=>b.toString(16).padStart(2,'0')).join('');
-          if (hex !== '60b6f4018caf126a174bc8a8bb4a24c837a10b7147dbf8a7345df4ff9253abde') throw new Error('Aufnahme beschädigt');
-        }
-        player.src = URL.createObjectURL(recording);
-        status.textContent = 'Zum Anhören auf Play drücken.';
-        player.addEventListener('playing', () => {status.hidden = true;});
-        player.addEventListener('error', () => {status.hidden = false;status.textContent = 'Die Aufnahme konnte nicht abgespielt werden.';});
-        player.play().catch(() => {});
-      } catch (error) {
-        status.textContent = 'Die Aufnahme konnte nicht geladen werden. Bitte lade die Seite erneut.';
+      function playMusic() {
+        player.play().catch(() => {
+          if (player.error) {
+            status.hidden = false;
+            status.replaceChildren('Die Wiedergabe konnte nicht gestartet werden. ');
+            const a = document.createElement('a');
+            a.href = 'audio/schubert-heiligabend.mp3';
+            a.textContent = 'Aufnahme direkt öffnen';
+            status.append(a);
+          }
+        });
       }
+      button.addEventListener('click', playMusic);
+      player.addEventListener('playing', () => {button.hidden = true;status.hidden = true;});
+      player.addEventListener('pause', () => {button.hidden = false;});
+      player.addEventListener('ended', () => {button.hidden = false;});
+      player.addEventListener('error', () => {
+        status.hidden = false;
+        status.replaceChildren('Die Wiedergabe konnte nicht geladen werden. ');
+        const a = document.createElement('a');
+        a.href = 'audio/schubert-heiligabend.mp3';
+        a.textContent = 'Aufnahme direkt öffnen';
+        status.append(a);
+      });
+      if (player.readyState >= 2) playMusic();
+      else player.addEventListener('canplay', playMusic, {once:true});
     })();
   </script>
+
 </body>
 </html>
